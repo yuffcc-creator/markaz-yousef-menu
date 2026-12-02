@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>بوابة الإدارة الخاصة | مركز يوسف للنسخ والتصوير</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Job Ticket & Bag Sticker Modal -->
+  <div id="ticket-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 text-xs shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-2 no-print">
+        <h3 class="text-base font-black text-brand-900">🖨️ ورقة العمل وملصق الكيس</h3>
+        <div class="flex gap-2">
+          <button type="button" id="ticket-print-btn" class="rounded-lg bg-brand-900 text-white px-4 py-1.5 font-extrabold">طباعة 🖨️</button>
+          <button type="button" id="ticket-close-btn" class="rounded-lg bg-slate-100 px-3 py-1.5 font-bold">إغلاق</button>
+        </div>
+      </div>
+      <div id="ticket-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <script src="/js/tailwind-config-admin.js"></script>
+  <style>
+    body { font-family: 'Cairo', sans-serif; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 text-white px-4 py-3 text-xs font-extrabold shadow-xl no-print"></div>
+
+  <!-- Server-Authenticated Login Gate (ZERO credentials in client code!) -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0a2540 0%, #0f3d66 100%);">
+    <div class="w-full max-w-md bg-white rounded-3xl p-7 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-brand-900 text-amber-400 text-2xl font-black mb-1">🔒</div>
+        <h1 class="text-xl font-black text-brand-900">بوابة الإدارة وفريق العمل</h1>
+        <p class="text-xs text-slate-500">مركز يوسف للنسخ والتصوير — دخول آمن ومحمي على السيرفر</p>
+      </div>
+      <form id="login-form" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">اسم المستخدم</label>
+          <input id="adm-user" type="text" required autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full rounded-xl border p-3 font-bold focus:outline-none focus:border-brand-700" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">كلمة المرور</label>
+          <input id="adm-pass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border p-3 font-bold focus:outline-none focus:border-brand-700" />
+        </div>
+        <div id="login-err" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 p-2.5 font-bold"></div>
+        <button id="login-btn" type="submit" class="w-full rounded-xl bg-brand-900 hover:bg-brand-800 text-white py-3 text-sm font-black">تسجيل الدخول</button>
+      </form>
+      <div class="text-center pt-2 border-t">
+        <a href="/" class="text-xs font-bold text-slate-500 hover:text-brand-900">← العودة لواجهة المتجر</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated Admin Workspace (Full 8 Sections!) -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col md:flex-row">
+    <aside class="w-full md:w-64 bg-slate-950 text-white p-4 flex flex-col justify-between gap-4 shrink-0 no-print">
+      <div class="space-y-4">
+        <div class="border-b border-slate-800 pb-3">
+          <div class="text-sm font-black text-amber-400">مركز يوسف — الإدارة</div>
+          <div id="staff-name" class="text-xs font-extrabold mt-1"></div>
+          <div id="staff-role" class="text-[11px] text-slate-400"></div>
+        </div>
+        <nav class="space-y-1 text-xs">
+          <button type="button" data-tab="orders" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-extrabold bg-brand-700 text-white">🖨️ إدارة الطلبات والملفات</button>
+          <button type="button" data-tab="analytics" id="tab-btn-analytics" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">📊 التحليلات وتقرير الضريبة</button>
+          <button type="button" data-tab="quotes" id="tab-btn-quotes" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">💼 عروض الأسعار الخاصة</button>
+          <button type="button" data-tab="coupons" id="tab-btn-coupons" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">✅ التوثيق والكوبونات</button>
+          <button type="button" data-tab="curricula" id="tab-btn-curricula" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">📚 إدارة المناهج (الترمين)</button>
+          <button type="button" data-tab="shipping" id="tab-btn-shipping" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">🚚 أحياء بريدة والشحن</button>
+          <button type="button" data-tab="settings" id="tab-btn-settings" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">⚙️ إعدادات الأسعار والضغط</button>
+          <button type="button" data-tab="team" id="tab-btn-team" class="tab-btn w-full text-right rounded-xl px-3.5 py-2.5 font-bold text-slate-300 hover:bg-slate-900">👥 فريق العمل والصلاحيات</button>
+        </nav>
+      </div>
+      <div class="space-y-2 pt-3 border-t border-slate-800 text-xs">
+        <a href="/" target="_blank" class="block w-full text-center rounded-xl bg-slate-800 hover:bg-slate-700 py-2 font-bold">فتح المتجر العام ↗</a>
+        <button id="logout-btn" type="button" class="w-full rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-200 hover:text-white py-2 font-extrabold transition">تسجيل الخروج</button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 overflow-x-auto">
+      <div id="curbside-banner" class="hidden space-y-2 no-print"></div>
+      <div id="kpi-row" class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print"></div>
+
+      <!-- 1) ORDERS -->
+      <section id="panel-orders" class="panel space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-black text-brand-900">إدارة الطلبات والملفات الحية (Supabase + Cloudflare R2)</h2>
+          <button id="refresh-orders-btn" type="button" class="rounded-xl bg-brand-900 text-white px-4 py-2 text-xs font-extrabold">تحديث الطلبات ↻</button>
+        </div>
+        <div id="sla-bar"></div>
+        <div id="filter-bar" class="flex flex-wrap gap-1.5 text-xs"></div>
+        <div id="orders-list" class="space-y-3.5"></div>
+      </section>
+
+      <!-- 2) ANALYTICS + VAT REPORT + CSV EXPORT -->
+      <section id="panel-analytics" class="panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+          <h2 class="text-lg font-black text-brand-900">📊 التحليلات وتقرير ضريبة القيمة المضافة (15%)</h2>
+          <div class="flex gap-2 text-xs">
+            <button id="export-csv-btn" type="button" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 font-extrabold">📥 تصدير CSV (Excel)</button>
+            <button id="print-vat-btn" type="button" class="rounded-xl bg-brand-900 hover:bg-brand-800 text-white px-4 py-2 font-extrabold">🖨️ طباعة تقرير الضريبة</button>
+          </div>
+        </div>
+        <div id="analytics-bars" class="bg-white rounded-2xl p-5 border shadow-sm space-y-3 text-xs"></div>
+        <div id="vat-report-box" class="bg-white rounded-2xl p-5 border shadow-sm space-y-3 text-xs"></div>
+      </section>
+
+      <!-- 3) QUOTES -->
+      <section id="panel-quotes" class="panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-black text-brand-900">💼 إدارة عروض الأسعار الخاصة</h2>
+          <button id="refresh-quotes-btn" type="button" class="rounded-xl bg-brand-900 text-white px-4 py-2 text-xs font-extrabold">تحديث العروض ↻</button>
+        </div>
+        <div id="quotes-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 4) VERIFICATIONS & COUPONS -->
+      <section id="panel-coupons" class="panel hidden space-y-4">
+        <h2 class="text-lg font-black text-brand-900">✅ إدارة أكواد الخصم (Supabase) والتوثيقات</h2>
+        <div id="verifications-box" class="bg-white rounded-2xl p-5 border shadow-sm space-y-3 text-xs max-w-3xl">
+          <div class="flex items-center justify-between"><div class="font-black text-brand-900 text-sm">🛡️ توثيق حسابات المعلمين والمناديب والشركات</div><button type="button" id="reload-verif-btn" class="rounded-lg bg-slate-100 px-3 py-1 font-bold">تحديث ↻</button></div>
+          <div id="verifications-list" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border shadow-sm space-y-4 text-xs max-w-3xl">
+          <div class="font-black text-brand-900 text-sm">إنشاء كود خصم جديد</div>
+          <form id="add-coupon-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="nc-code" type="text" required placeholder="رمز الكود (مثلاً: BACK26)" class="rounded-xl border p-2.5 font-black uppercase" />
+            <input id="nc-pct" type="number" min="1" max="50" value="10" required placeholder="النسبة %" class="rounded-xl border p-2.5 font-bold" />
+            <input id="nc-note" type="text" placeholder="وصف (مثلاً: عرض العودة)" class="rounded-xl border p-2.5 font-bold" />
+            <button type="submit" class="rounded-xl bg-brand-900 text-white font-black py-2.5">إضافة الكود +</button>
+          </form>
+          <div id="coupons-list" class="space-y-2 pt-2 border-t"></div>
+        </div>
+      </section>
+
+      <!-- 5) CURRICULA MANAGER -->
+      <section id="panel-curricula" class="panel hidden space-y-4">
+        <div id="admin-curricula-wrap"></div>
+        <div id="admin-notes-wrap"></div>
+      </section>
+
+      <!-- 6) BURAYDAH DISTRICTS & SHIPPING -->
+      <section id="panel-shipping" class="panel hidden space-y-4">
+        <h2 class="text-lg font-black text-brand-900">🚚 إدارة أحياء بريدة وأسعار التوصيل (Supabase)</h2>
+        <div class="bg-white rounded-2xl p-5 border shadow-sm space-y-4 text-xs max-w-3xl">
+          <form id="add-dist-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="nd-name" type="text" required placeholder="اسم الحي (مثلاً: حي الموطأ)" class="rounded-xl border p-2.5 font-bold" />
+            <input id="nd-km" type="number" min="1" value="6" required placeholder="المسافة (كم)" class="rounded-xl border p-2.5 font-bold" />
+            <input id="nd-price" type="number" min="0" value="22" required placeholder="سعر التوصيل (ر.س)" class="rounded-xl border p-2.5 font-bold" />
+            <button type="submit" class="rounded-xl bg-brand-900 text-white font-black py-2.5">إضافة / تحديث حي +</button>
+          </form>
+          <div id="districts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t"></div>
+        </div>
+      </section>
+
+      <!-- 7) SETTINGS & PRICING -->
+      <section id="panel-settings" class="panel hidden space-y-4">
+        <h2 class="text-lg font-black text-brand-900">⚙️ إعدادات الأسعار وحالة الضغط الحية</h2>
+        <div id="settings-form-wrap" class="bg-white rounded-2xl p-5 border shadow-sm space-y-4 text-xs max-w-2xl"></div>
+      </section>
+
+      <!-- 8) TEAM & PERMISSIONS -->
+      <section id="panel-team" class="panel hidden space-y-4">
+        <h2 class="text-lg font-black text-brand-900">👥 فريق العمل ومصفوفة الصلاحيات الأمنية</h2>
+        <div class="bg-white rounded-2xl p-5 border shadow-sm space-y-4 text-xs max-w-3xl">
+          <p class="text-slate-600 leading-relaxed">لأعلى مستوى أمان، يتم حفظ أسماء المستخدمين وكلمات المرور في متغيرات البيئة المشفّرة على سيرفر <strong>Vercel</strong> (وليس داخل الكود أبداً). يمكنك إضافة أو تغيير أي كلمة مرور فوراً من <strong>Vercel → Settings → Environment Variables</strong>:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl border-2 border-brand-900/20 bg-sky-50/40 p-3.5 space-y-1.5">
+              <div class="font-black text-brand-900 text-sm">المدير العام (Admin)</div>
+              <div class="text-[11px] text-slate-600">صلاحية كاملة: التحليلات، الضريبة، الحوالات، الأسعار، الشحن، الكوبونات، والطلبات.</div>
+              <div class="font-mono text-[10px] bg-white rounded p-1.5 border">ADMIN_USERNAME<br/>ADMIN_PASSWORD</div>
+            </div>
+            <div class="rounded-xl border bg-slate-50 p-3.5 space-y-1.5">
+              <div class="font-black text-brand-900 text-sm">نائب المدير (Deputy)</div>
+              <div class="text-[11px] text-slate-600">التحليلات، تأكيد الحوالات، عروض الأسعار، التوثيقات، المناهج، الأحياء، والطلبات.</div>
+              <div class="font-mono text-[10px] bg-white rounded p-1.5 border">DEPUTY_USERNAME<br/>DEPUTY_PASSWORD</div>
+            </div>
+            <div class="rounded-xl border bg-slate-50 p-3.5 space-y-1.5">
+              <div class="font-black text-brand-900 text-sm">موظف الطباعة (Operator)</div>
+              <div class="text-[11px] text-slate-600">عرض الطلبات المعتمدة، تحميل ملفات PDF للطباعة، التغليف، وتسليم الطلب برمز PIN فقط.</div>
+              <div class="font-mono text-[10px] bg-white rounded p-1.5 border">OPERATOR_USERNAME<br/>OPERATOR_PASSWORD</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PIN Handover Modal (Auto-Focus + Enter) -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 text-xs shadow-2xl">
+      <h3 class="text-base font-black text-brand-900">تأكيد تسليم الطلب برمز الاستلام (PIN)</h3>
+      <p id="pin-info" class="text-slate-600 font-bold"></p>
+      <input id="pin-inp" type="text" maxlength="4" placeholder="أدخل الـ 4 أرقام" class="w-full rounded-xl border-2 border-brand-700 p-3 text-center text-xl font-black tracking-widest focus:outline-none" />
+      <div id="pin-err" class="hidden text-rose-600 font-bold"></div>
+      <div class="flex gap-2">
+        <button id="pin-cancel" type="button" class="rounded-xl bg-slate-100 px-4 py-2.5 font-bold">إلغاء</button>
+        <button id="pin-confirm" type="button" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 font-black">تأكيد التسليم ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-app.js"></script>
+</body>
+</html>
